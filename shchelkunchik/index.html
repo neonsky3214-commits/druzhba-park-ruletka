@@ -3,18 +3,20 @@
 <meta name="theme-color" content="#153a30"><title>Ёлочка, гори! · Дружба Парк</title>
 <meta name="description" content="Новогоднее три в ряд. Зажги гирлянду и открой приглашение на «Щелкунчика» 12 декабря в Дружбе Парк.">
 <meta property="og:title" content="Ёлочка, гори! · Дружба Парк"><meta property="og:description" content="Пять огоньков до приглашения на «Щелкунчика». Сыграем?"><meta property="og:image" content="https://neonsky3214-commits.github.io/druzhba-park-ruletka/shchelkunchik/art/theatre.webp">
-<link rel="stylesheet" href="style.css?v=fireworks3">
+<link rel="stylesheet" href="style.css?v=stage4">
 <main>
 <header class="poster">
   <img class="hero-art" src="art/theatre.webp" alt="" fetchpriority="high">
+  <div class="winter-stage" aria-hidden="true"><div class="spotlight"></div><div class="snow"></div></div>
   <div class="footlights" aria-hidden="true"></div>
   <div class="mast"><img class="brand" src="art/logo-ink.webp" alt="Фудхолл Дружба Парк"><span class="date">12 декабря</span></div>
+  <button id="ambience" type="button" aria-label="Приостановить фоновые анимации" title="Приостановить фоновые анимации">Ⅱ</button>
   <div class="poster-copy"><h1>Ёлочка, <br>гори!</h1>
   <p>Пять огоньков до приглашения на&nbsp;«Щелкунчика».</p></div>
 </header>
 <section class="game" aria-label="Новогодняя игра">
   <div id="play"><div class="tray"><div class="score"><h2>Гирлянда</h2><div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong id="counter">0 из 5</strong></div>
-  <div id="board" aria-label="Поле шесть на шесть"></div></div>
+  <div class="stage-floor"><div id="board" aria-label="Поле шесть на шесть"></div><div class="curtains" aria-hidden="true"><i></i><i></i></div></div></div>
   <div class="controls"><div id="message" aria-live="polite">Поменяй две соседние игрушки местами, чтобы собрать три одинаковые в ряд.</div>
   <button id="hint" type="button">Подсказка</button></div></div>
   <section id="ticket" hidden aria-labelledby="win-title">
@@ -26,4 +28,4 @@
   </section>
   <noscript>Чтобы сыграть, включите JavaScript в браузере.</noscript>
 </section>
-</main><div id="effects" aria-hidden="true"></div><script src="game.js?v=fireworks3" defer></script></html>
+</main><div id="effects" aria-hidden="true"></div><script src="game.js?v=stage4" defer></script></html>

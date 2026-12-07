@@ -158,10 +158,83 @@ async function lightUp(i) {
   for(let n=1;n<=6;n++) void spark(start,path,540,'#ffe9a5',12-n,'ember',n*17);
   await spark(start,path,540,'#fff6c1',15,'ember');
   lights++;draw();burst(end,12,30);
+  void animate(document.querySelector('#counter'),[{transform:'translateY(5px) scale(.85)',opacity:.4},
+    {offset:.55,transform:'translateY(-2px) scale(1.2)',opacity:1},{transform:'none'}],{duration:330});
   await animate(lamp,[{transform:'scale(1)'},{transform:'scale(1.55)'},{transform:'scale(1)'}],{duration:270});
+}
+const ambienceButton=document.querySelector('#ambience');
+function setAmbience(paused) {
+  document.documentElement.classList.toggle('still',paused);
+  const label=paused?'Включить фоновые анимации':'Приостановить фоновые анимации';
+  ambienceButton.textContent=paused?'▶':'Ⅱ';
+  ambienceButton.title=label;ambienceButton.setAttribute('aria-label',label);
+}
+try {setAmbience(localStorage.getItem('dp-stage-paused')==='1');} catch {}
+ambienceButton.onclick=()=>{
+  const paused=!document.documentElement.classList.contains('still');
+  setAmbience(paused);
+  try {localStorage.setItem('dp-stage-paused',paused?'1':'0');} catch {}
+};
+const snow=document.querySelector('.snow');
+for(let n=0;n<23;n++) {
+  const flake=document.createElement('i');
+  flake.textContent=n%4===0?'❄':'•';
+  flake.style.left=(n*43%99)+'%';flake.style.fontSize=(7+n%9)+'px';
+  flake.style.setProperty('--period',(4+n%5)+'s');
+  flake.style.setProperty('--phase',(-n*.83)+'s');
+  snow.append(flake);
+}
+function openCurtains() {
+  document.querySelectorAll('.curtains i').forEach((panel,index)=>{
+    const dir=index ? 1 : -1;
+    void animate(panel,[{transform:'translateX(0)'},{offset:.2,transform:'translateX('+dir*4+'%)'},
+      {transform:'translateX('+dir*104+'%)'}],{duration:900,easing:'cubic-bezier(.4,0,.2,1)'});
+  });
+}
+function scoreRibbon(cells,depth) {
+  if(reduced.matches) return;
+  const mid=cells[Math.floor(cells.length/2)], pos=center(board.children[mid]);
+  const box=board.getBoundingClientRect();
+  const badge=document.createElement('b');
+  badge.className='combo';
+  badge.textContent=depth?'Каскад ×'+(depth+1):'Собрано: '+cells.length;
+  badge.style.left=Math.max(box.left+67,Math.min(box.right-67,pos.x))+'px';
+  badge.style.top=Math.max(box.top+65,pos.y-18)+'px';effectLayer.append(badge);
+  void animate(badge,[{transform:'translate(-50%,0) rotate(-8deg) scale(.5)',opacity:0},
+    {offset:.22,transform:'translate(-50%,-55%) rotate(2deg) scale(1.12)',opacity:1},
+    {offset:.67,transform:'translate(-50%,-76%) scale(1)',opacity:1},
+    {transform:'translate(-50%,-145%) scale(.94)',opacity:0}],{duration:840}).finally(()=>badge.remove());
+  // A diagonal ripple runs away from the toys that just burst.
+  for(let i=0;i<board.children.length;i++) {
+    const distance=Math.abs(i%side-mid%side)+Math.abs(Math.floor(i/side)-Math.floor(mid/side));
+    const cell=board.children[i];
+    cell.style.setProperty('--ripple-delay',(distance*36)+'ms');
+    cell.classList.remove('ripple');
+  }
+  void board.offsetWidth;
+  for(const cell of board.children)cell.classList.add('ripple');
+}
+function fireworks() {
+  if(reduced.matches) return;
+  const rect=ticket.getBoundingClientRect();
+  for(let shell=0;shell<3;shell++) {
+    const x=rect.left+rect.width*[.18,.82,.50][shell],y=rect.top+[92,110,65][shell];
+    const fuse=270,delay=shell*220;
+    const rise=82+shell*9;
+    void spark({x,y:y+rise},[{opacity:0,transform:'translateY(0)'},{offset:.2,opacity:1},
+      {opacity:.85,transform:'translateY(-'+rise+'px)'}],fuse,'#ffb341',9,'comet',delay);
+    for(let n=0;n<16;n++) {
+      const angle=n*Math.PI/8,dx=Math.cos(angle)*rect.width*.19,dy=Math.sin(angle)*rect.width*.19;
+      void spark({x,y},[{opacity:0,transform:'scale(.1)'},{offset:.12,opacity:1},
+        {offset:.65,transform:'translate('+dx+'px,'+dy+'px) rotate(45deg)',opacity:1},
+        {transform:'translate('+dx*1.11+'px,'+(dy+18)+'px) scale(.2)',opacity:0}],
+        620,inks[n%4],6+n%3,'spark',fuse+delay);
+    }
+  }
 }
 function deal() {
   if(reduced.matches) return;
+  openCurtains();
   for(let i=0;i<side*side;i++) void motion(i,[{transform:'translateY(-8px) scale(.72)',opacity:0},{transform:'none',opacity:1}],220,
     {delay:(Math.floor(i/side)+i%side)*17,fill:'backwards'});
 }
@@ -187,6 +260,7 @@ function collapse(found) {
 }
 function celebrate() {
   if(reduced.matches) return;
+  fireworks();
   const r=ticket.getBoundingClientRect();
   for(let i=0;i<34;i++) {
     const p={x:r.left+Math.random()*r.width,y:r.top+Math.random()*40};
@@ -229,12 +303,13 @@ async function finish(focus=true) {
 }
 async function tryMove(a,b) {
   if (busy || lights===goal || !adjacent(a,b)) return;
-  busy=true;hintButton.disabled=true;select(null);clearHint();
+  busy=true;board.classList.add('moving');hintButton.disabled=true;select(null);clearHint();
   try {
     await slide(a,b);swap(a,b);draw();
     let found=matches();
     if (!found.size) {
       await slide(b,a);swap(a,b);draw();
+      for(const i of [a,b])void motion(i,[{transform:'translateX(-4px)'},{transform:'translateX(3px)'},{transform:'none'}],190);
       statusLine.textContent='Ряд не сложился. Попробуй другую пару.';
       return;
     }
@@ -245,6 +320,7 @@ async function tryMove(a,b) {
       const cells=[...found];
       await Promise.all(cells.map(i=>motion(i,[{transform:'scale(1)'},{transform:'scale(1.19) rotate(-5deg)'}],145)));
       if(!cascades) lampFlight=lightUp(cells[Math.floor(cells.length/2)]);
+      scoreRibbon(cells,cascades);
       cells.forEach(i=>explode(i,cascades));
       await Promise.all(cells.map(i=>motion(i,[{opacity:0},{opacity:0}],160)));
       const drops=collapse(found);draw();
@@ -261,7 +337,7 @@ async function tryMove(a,b) {
     if(lights<goal && !nextMove()) {fillBoard();draw();statusLine.textContent='Игрушки перемешались. Найди новый ряд!';}
     save();
     if(lights===goal) await finish();
-  } finally {busy=false;hintButton.disabled=false;if(lights<goal) idleHint();}
+  } finally {board.classList.remove('moving');busy=false;hintButton.disabled=false;if(lights<goal) idleHint();}
 }
 function tap(i) {
   if(busy || lights===goal) return;
@@ -272,10 +348,13 @@ function tap(i) {
 let gesture=null, skipClick=false;
 for(let i=0;i<side*side;i++) {
   const cell=document.createElement('button');cell.type='button';cell.className='tile';
+  cell.style.setProperty('--beat',(-((i%side+Math.floor(i/side))*.38))+'s');
   const img=new Image();img.alt='';img.draggable=false;cell.append(img);board.append(cell);
   cell.onclick=()=>{if(skipClick){skipClick=false;return;}tap(i);};
   cell.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0 || busy) return;
+    void motion(i,[{transform:'scale(1)'},{offset:.4,transform:'scale(.82) rotate(-5deg)'},{transform:'scale(1)'}],200);
+    burst(center(cell),5,16);
     skipClick=false;gesture={i,x:e.clientX,y:e.clientY,id:e.pointerId};
     cell.setPointerCapture(e.pointerId);
   };

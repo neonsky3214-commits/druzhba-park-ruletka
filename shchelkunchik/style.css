@@ -135,3 +135,52 @@ button:disabled {cursor:default}
   .controls button {font-size:13px;padding:7px 9px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+
+/* Theatre scenery sits behind the controls and never catches a guest's tap. */
+.winter-stage,.snow,.curtains {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.winter-stage {left:32%}
+.mast,.poster-copy {position:relative}
+.spotlight {position:absolute;inset:-15% -25% -10%;transform-origin:60% 0;
+  background:conic-gradient(from 147deg at 60% 0,transparent,#ffd88577 11deg,#fff1bc55 21deg,transparent 37deg)}
+.snow i {position:absolute;top:0;height:100%;font-style:normal;color:#fffbdf;text-shadow:0 1px 3px #664921;opacity:0}
+#ambience {position:absolute;z-index:2;right:9px;bottom:15px;width:30px;height:30px;padding:0;
+  border:1px solid #e2bd82;border-radius:50%;background:#21392ee8;color:#fff4d2;font:700 14px/1 sans-serif}
+.stage-floor {position:relative;isolation:isolate}
+.curtains {z-index:4;display:flex}
+.curtains i {width:50%;height:100%;transform:translateX(-104%);border-right:4px solid #cc9b56;
+  background:repeating-linear-gradient(90deg,#602829 0%,#8d332d 7%,#a54b37 12%,#682829 19%,#542626 24%);
+  box-shadow:3px 4px 10px #36231555}
+.curtains i+i {transform:translateX(104%);border-right:0;border-left:4px solid #cc9b56}
+.tile::before {content:"";position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,#fff9bd 0,#eeb05277 55%,transparent 80%)}
+.footlights::after {content:"";position:absolute;left:0;top:0;width:25%;height:100%;background:linear-gradient(90deg,transparent,#fff0aaaf,transparent)}
+#effects .combo {position:absolute;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:.02em;
+  font:700 clamp(20px,5.6vw,32px)/1 Oswald,sans-serif;color:#fff5d5;background:#943828;
+  padding:7px 15px 9px;border:2px solid #f4c278;box-shadow:2px 3px 0 #52321e;border-radius:3px}
+#effects .comet {border-radius:100% 10%;box-shadow:0 0 7px #f4bd65}
+@media(prefers-reduced-motion:no-preference) {
+ .spotlight {animation:stage-beam 7s ease-in-out infinite alternate}
+ .snow i {animation:snowfall var(--period) linear var(--phase) infinite}
+ .footlights::after {animation:chase 4.1s ease-in-out infinite}
+ .hero-art {animation:scenery 10s ease-in-out infinite alternate;transform-origin:65% 70%}
+ #board:not(.moving) .tile img {animation:ornament 4.6s ease-in-out var(--beat) infinite}
+ #board:not(.moving) .tile.hinted img,#board:not(.moving) .tile.chosen img {animation:beckon .85s ease-in-out infinite alternate}
+ #lights i {transform-origin:center top;animation:swing 3.5s ease-in-out infinite alternate}
+ #lights i:nth-child(even) {animation-direction:alternate-reverse}
+ #lights i.on::after {animation:lamp-bloom 1.8s ease-in-out infinite alternate}
+ .tile.ripple::before {animation:gold-wave .54s ease-out var(--ripple-delay) both}
+ .seal {animation:nutcracker-bow 4.5s ease-in-out infinite;transform-origin:50% 90%}
+ .register {position:relative;overflow:hidden}
+ .register::after {content:"";pointer-events:none;position:absolute;inset:0;width:24%;background:linear-gradient(100deg,transparent,#fff6c780,transparent);animation:chase 4s infinite}
+ .still *, .still *::before,.still *::after {animation-play-state:paused!important}
+}
+@media(prefers-reduced-motion:reduce){#ambience,.snow,.spotlight,.footlights::after{display:none}}
+@keyframes stage-beam {from{transform:rotate(-13deg);opacity:.48}to{transform:rotate(15deg);opacity:1}}
+@keyframes snowfall {0%{transform:translate(-9px,-7%) rotate(-3deg);opacity:0}10%,86%{opacity:.9}100%{transform:translate(15px,105%) rotate(5deg);opacity:0}}
+@keyframes scenery {from{transform:scale(1.015)}to{transform:scale(1.08) translateX(-1%)}}
+@keyframes chase {0%,15%{transform:translateX(-110%)}75%,100%{transform:translateX(490%)}}
+@keyframes ornament {0%,42%,100%{transform:translateY(0) rotate(0)}60%{transform:translateY(-3px) rotate(-5deg)}78%{transform:translateY(-1px) rotate(3deg)}}
+@keyframes beckon {from{transform:scale(1.02) rotate(-5deg)}to{transform:scale(1.15) rotate(6deg) translateY(-2px)}}
+@keyframes swing {from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes gold-wave {0%{opacity:0;transform:scale(.3)}24%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
+@keyframes nutcracker-bow {0%,55%,100%{transform:rotate(0)}67%{transform:rotate(-10deg) translateY(-3px)}82%{transform:rotate(6deg)}}
