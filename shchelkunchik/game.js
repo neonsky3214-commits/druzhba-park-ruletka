@@ -101,13 +101,13 @@ function center(node) {
   const box=node.getBoundingClientRect();
   return {x:box.left+box.width/2, y:box.top+box.height/2};
 }
-function spark(position, frames, duration, color, size, shape='spark') {
+function spark(position, frames, duration, color, size, shape='spark', delay=0) {
   if(reduced.matches || !effectLayer.animate) return Promise.resolve();
   const dot=document.createElement('i');
   dot.className=shape;
   Object.assign(dot.style,{left:position.x+'px',top:position.y+'px',width:size+'px',height:size+'px',backgroundColor:color});
   effectLayer.append(dot);
-  return animate(dot,frames,{duration,easing:'ease-out'}).finally(()=>dot.remove());
+  return animate(dot,frames,{duration,delay,fill:'backwards',easing:'ease-out'}).finally(()=>dot.remove());
 }
 const inks=['#ffbf43','#ef7431','#a6312b','#19715b'];
 function burst(position, count=7, spread=38) {
@@ -120,14 +120,44 @@ function burst(position, count=7, spread=38) {
       370+Math.random()*160,inks[n%inks.length],5+Math.random()*5);
   }
 }
+function explode(i, cascade) {
+  if(reduced.matches) return;
+  const tile=board.children[i], img=tile.firstChild;
+  const position=center(tile), size=img.getBoundingClientRect().width;
+  burst(position, cascade ? 11 : 8, size*(cascade ? 1.65 : 1.25));
+  void spark(position,[
+    {transform:'translate(-50%,-50%) scale(.25)',opacity:.95},
+    {transform:'translate(-50%,-50%) scale(1.7)',opacity:0}
+  ],430,'transparent',size,'ring');
+  // Each shard keeps its own quarter of the actual illustration.
+  const cuts=['polygon(0 0,58% 0,47% 54%,0 42%)','polygon(58% 0,100% 0,100% 48%,47% 54%)',
+    'polygon(0 42%,47% 54%,61% 100%,0 100%)','polygon(47% 54%,100% 48%,100% 100%,61% 100%)'];
+  cuts.forEach((cut,n)=>{
+    const shard=document.createElement('i');
+    shard.className='shard';
+    Object.assign(shard.style,{left:(position.x-size/2)+'px',top:(position.y-size/2)+'px',
+      width:size+'px',height:size+'px',backgroundImage:'url("'+img.src+'")',clipPath:cut});
+    effectLayer.append(shard);
+    const dx=(n%2?1:-1)*size*(.32+Math.random()*.32);
+    const dy=(n<2?-1.1:.35)*size, spin=(n%2?1:-1)*48;
+    void animate(shard,[{transform:'none',opacity:1},
+      {offset:.56,transform:'translate('+dx+'px,'+dy+'px) rotate('+spin+'deg)',opacity:1},
+      {transform:'translate('+dx*1.35+'px,'+(dy+size*.7)+'px) rotate('+spin*2+'deg) scale(.35)',opacity:0}],
+      {duration:500,easing:'ease-out'}).finally(()=>shard.remove());
+  });
+}
 async function lightUp(i) {
   const lamp=document.querySelector('#lights').children[lights];
   const start=center(board.children[i]),end=center(lamp);
   const x=end.x-start.x,y=end.y-start.y;
-  await spark(start,[{transform:'translate(-50%,-50%) scale(.6)'},
-    {offset:.4,transform:'translate('+(x*.42-20)+'px,'+(y*.57)+'px) scale(1.3)'},
-    {transform:'translate('+x+'px,'+y+'px) scale(.6)'}],430,'#ffc752',15,'ember');
-  lights++;draw();burst(end,9,24);
+  // A curved flight with a tapering trail of gold dust.
+  const path=Array.from({length:13},(_,step)=>{
+    const t=step/12,arc=Math.sin(Math.PI*t);
+    return {transform:'translate('+(x*t-arc*30)+'px,'+(y*t-arc*37)+'px) scale('+(.7+arc*.45)+')',opacity:1};
+  });
+  for(let n=1;n<=6;n++) void spark(start,path,540,'#ffe9a5',12-n,'ember',n*17);
+  await spark(start,path,540,'#fff6c1',15,'ember');
+  lights++;draw();burst(end,12,30);
   await animate(lamp,[{transform:'scale(1)'},{transform:'scale(1.55)'},{transform:'scale(1)'}],{duration:270});
 }
 function deal() {
@@ -166,9 +196,36 @@ function celebrate() {
       700+Math.random()*650,inks[i%4],5+Math.random()*6);
   }
 }
-function finish(focus=true) {
-  clearHint();play.hidden=true;ticket.hidden=false;
-  if(focus) {document.querySelector('#win-title').focus({preventScroll:true});celebrate();}
+async function turnPage(outgoing,incoming) {
+  const panel=outgoing.parentElement;
+  const direction=outgoing===play ? 1 : -1;
+  panel.classList.add('turning');
+  outgoing.inert=true;incoming.inert=true;incoming.hidden=false;
+  try {
+    await Promise.all([
+      animate(outgoing,[{transform:'none',opacity:1},
+        {offset:.6,opacity:.9},{transform:'rotateY('+(-83*direction)+'deg) translateX(-3%)',opacity:0}],
+        {duration:490,easing:'ease-in',fill:'both'}),
+      animate(incoming,[{transform:'translateX('+(15*direction)+'%) rotateY('+(65*direction)+'deg)',opacity:0},
+        {offset:.26,opacity:.55},{transform:'none',opacity:1}],
+        {delay:265,duration:520,easing:'cubic-bezier(.16,.76,.22,1)',fill:'backwards'})
+    ]);
+  } finally {
+    outgoing.hidden=true;outgoing.inert=false;incoming.inert=false;
+    outgoing.getAnimations().forEach(animation=>animation.cancel());
+    panel.classList.remove('turning');
+  }
+}
+async function finish(focus=true) {
+  clearHint();
+  if(!focus) {
+    play.hidden=true;ticket.hidden=false;
+    void animate(ticket,[{transform:'perspective(950px) rotateY(12deg) translateY(9px)',opacity:.15},
+      {transform:'none',opacity:1}],{duration:480,easing:'ease-out'});
+    return;
+  }
+  await turnPage(play,ticket);
+  document.querySelector('#win-title').focus({preventScroll:true});celebrate();
 }
 async function tryMove(a,b) {
   if (busy || lights===goal || !adjacent(a,b)) return;
@@ -182,11 +239,14 @@ async function tryMove(a,b) {
       return;
     }
     let cascades=0;
-    const lampFlight=lightUp([...found][Math.floor(found.size/2)]);
+    let lampFlight;
     while(found.size) {
       if(cascades) statusLine.textContent='Каскад ×'+(cascades+1)+'!';
-      for(const i of found) burst(center(board.children[i]));
-      await Promise.all([...found].map(i=>motion(i,[{transform:'scale(1)'},{offset:.35,transform:'scale(1.22) rotate(-6deg)'},{transform:'scale(.12) rotate(10deg)',opacity:0}],245)));
+      const cells=[...found];
+      await Promise.all(cells.map(i=>motion(i,[{transform:'scale(1)'},{transform:'scale(1.19) rotate(-5deg)'}],145)));
+      if(!cascades) lampFlight=lightUp(cells[Math.floor(cells.length/2)]);
+      cells.forEach(i=>explode(i,cascades));
+      await Promise.all(cells.map(i=>motion(i,[{opacity:0},{opacity:0}],160)));
       const drops=collapse(found);draw();
       const pitch=board.children[side].offsetTop-board.children[0].offsetTop;
       await Promise.all(drops.map(([i,rows])=>motion(i,[
@@ -200,7 +260,7 @@ async function tryMove(a,b) {
     statusLine.textContent=cascades>1?'Каскад! Ещё один огонёк зажёгся.':'Огонёк зажёгся! Собери следующий ряд.';
     if(lights<goal && !nextMove()) {fillBoard();draw();statusLine.textContent='Игрушки перемешались. Найди новый ряд!';}
     save();
-    if(lights===goal) finish();
+    if(lights===goal) await finish();
   } finally {busy=false;hintButton.disabled=false;if(lights<goal) idleHint();}
 }
 function tap(i) {
@@ -235,8 +295,10 @@ for(let i=0;i<side*side;i++) {
   };
 }
 hintButton.onclick=hint;
-document.querySelector('#replay').onclick=()=>{
-  lights=0;selected=null;ticket.hidden=true;play.hidden=false;fillBoard();draw();deal();save();
+document.querySelector('#replay').onclick=async()=>{
+  if(busy) return;
+  busy=true;lights=0;selected=null;fillBoard();draw();save();
+  await turnPage(ticket,play);deal();busy=false;
   statusLine.textContent='Собери три одинаковые игрушки в ряд.';board.children[0].focus();idleHint();
 };
 restore();
