@@ -2,22 +2,22 @@
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#153a30"><title>Ёлочка, гори! · Дружба Парк</title>
 <meta name="description" content="Новогоднее три в ряд. Зажги гирлянду и открой приглашение на «Щелкунчика» 12 декабря в Дружбе Парк.">
-<meta property="og:title" content="Ёлочка, гори! · Дружба Парк"><meta property="og:description" content="Пять огоньков до приглашения на «Щелкунчика». Сыграем?"><meta property="og:image" content="https://neonsky3214-commits.github.io/druzhba-park-ruletka/shchelkunchik/art/hall.webp">
-<link rel="stylesheet" href="style.css">
+<meta property="og:title" content="Ёлочка, гори! · Дружба Парк"><meta property="og:description" content="Пять огоньков до приглашения на «Щелкунчика». Сыграем?"><meta property="og:image" content="https://neonsky3214-commits.github.io/druzhba-park-ruletka/shchelkunchik/art/theatre.webp">
+<link rel="stylesheet" href="style.css?v=theatre2">
 <main>
 <header class="poster">
-  <img class="brand" src="art/logo.webp" alt="Фудхолл Дружба Парк">
-  <div class="poster-copy"><span class="date">12 декабря · Москва</span><h1>Ёлочка, гори!</h1>
-  <p>Собери пять рядов, чтобы зажечь гирлянду и открыть приглашение на&nbsp;«Щелкунчика».</p></div>
+  <img class="hero-art" src="art/theatre.webp" alt="" fetchpriority="high">
+  <div class="mast"><img class="brand" src="art/logo-ink.webp" alt="Фудхолл Дружба Парк"><span class="date">12 декабря</span></div>
+  <div class="poster-copy"><h1>Ёлочка, <br>гори!</h1>
+  <p>Пять огоньков до приглашения на&nbsp;«Щелкунчика».</p></div>
 </header>
 <section class="game" aria-label="Новогодняя игра">
-  <div id="play"><div class="score"><h2>Огоньки</h2><strong id="counter">0 из 5</strong></div>
-  <div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <div id="board" aria-label="Поле шесть на шесть"></div>
+  <div id="play"><div class="tray"><div class="score"><h2>Гирлянда</h2><div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong id="counter">0 из 5</strong></div>
+  <div id="board" aria-label="Поле шесть на шесть"></div></div>
   <div class="controls"><div id="message" aria-live="polite">Поменяй две соседние игрушки местами, чтобы собрать три одинаковые в ряд.</div>
   <button id="hint" type="button">Подсказка</button></div></div>
   <section id="ticket" hidden aria-labelledby="win-title">
-    <div class="stars" aria-hidden="true">✦ ✧ ✦</div><h2 id="win-title" tabindex="-1">Ёлочка горит!</h2>
+    <img class="seal" src="art/stamp-5.webp" alt=""><h2 id="win-title" tabindex="-1">Ёлочка горит!</h2>
     <p>Щелкунчик ждёт тебя в&nbsp;«Дружбе Парк».</p>
     <div class="invite"><strong>Большая детская ёлка</strong><dl><div><dt>12 декабря</dt><dd>15:00–18:00</dd></div><div><dt>Спектакль «Щелкунчик»</dt><dd>15:30</dd></div></dl><small>просп. Андропова, 10 · 2 этаж<br>м. Технопарк</small></div>
     <a class="register" href="https://fudkholl-druzhba-park.timepad.ru/event/4349395/">Записаться на ёлку</a>
@@ -25,4 +25,4 @@
   </section>
   <noscript>Чтобы сыграть, включите JavaScript в браузере.</noscript>
 </section>
-</main><script src="game.js" defer></script></html>
+</main><div id="effects" aria-hidden="true"></div><script src="game.js?v=theatre2" defer></script></html>

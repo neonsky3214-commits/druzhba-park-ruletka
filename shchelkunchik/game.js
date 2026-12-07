@@ -1,6 +1,6 @@
 'use strict';
 const side = 6, goal = 5;
-const names = ['красный шар', 'звезда', 'ёлочка', 'леденец', 'варежка'];
+const names = ['мандарин', 'кружка какао', 'ёлочка', 'пряничная звезда', 'леденец'];
 const storageKey = 'dp-nutcracker-2026-v1';
 const board = document.querySelector('#board');
 const statusLine = document.querySelector('#message');
@@ -79,22 +79,66 @@ function select(i) {
 function draw() {
   pieces.forEach((v,i)=>{
     const cell=board.children[i];
-    cell.firstChild.src='art/piece-'+v+'.webp';
+    if (cell.dataset.piece !== String(v)) {
+      cell.dataset.piece=String(v);cell.firstChild.src='art/stamp-'+v+'.webp';
+    }
     cell.setAttribute('aria-label',(Math.floor(i/side)+1)+' ряд, '+(i%side+1)+' место: '+names[v]);
   });
   document.querySelector('#counter').textContent=lights+' из '+goal;
   [...document.querySelector('#lights').children].forEach((lamp,i)=>lamp.classList.toggle('on',i<lights));
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-async function motion(i,frames,ms) {
-  if(reduced.matches || !Element.prototype.animate) return;
-  const anim=board.children[i].firstChild.animate(frames,{duration:ms,easing:'ease-in-out'});
-  try { await anim.finished; } catch {}
+const effectLayer = document.querySelector('#effects');
+function animate(node, frames, options) {
+  if (reduced.matches || !node.animate) return Promise.resolve();
+  const animation = node.animate(frames, options);
+  return animation.finished.catch(()=>{});
+}
+function motion(i, frames, ms, extra={}) {
+  return animate(board.children[i].firstChild, frames, {duration: ms, easing:'ease-in-out', ...extra});
+}
+function center(node) {
+  const box=node.getBoundingClientRect();
+  return {x:box.left+box.width/2, y:box.top+box.height/2};
+}
+function spark(position, frames, duration, color, size, shape='spark') {
+  if(reduced.matches || !effectLayer.animate) return Promise.resolve();
+  const dot=document.createElement('i');
+  dot.className=shape;
+  Object.assign(dot.style,{left:position.x+'px',top:position.y+'px',width:size+'px',height:size+'px',backgroundColor:color});
+  effectLayer.append(dot);
+  return animate(dot,frames,{duration,easing:'ease-out'}).finally(()=>dot.remove());
+}
+const inks=['#ffbf43','#ef7431','#a6312b','#19715b'];
+function burst(position, count=7, spread=38) {
+  for(let n=0;n<count;n++) {
+    const angle=(n+Math.random()*.5)*2*Math.PI/count;
+    const distance=spread*(.55+Math.random()*.65);
+    const x=Math.cos(angle)*distance, y=Math.sin(angle)*distance;
+    void spark(position,[{transform:'translate(-50%,-50%) scale(.3)',opacity:0},
+      {offset:.22,opacity:1},{transform:'translate('+x+'px,'+y+'px) rotate(140deg) scale(.4)',opacity:0}],
+      370+Math.random()*160,inks[n%inks.length],5+Math.random()*5);
+  }
+}
+async function lightUp(i) {
+  const lamp=document.querySelector('#lights').children[lights];
+  const start=center(board.children[i]),end=center(lamp);
+  const x=end.x-start.x,y=end.y-start.y;
+  await spark(start,[{transform:'translate(-50%,-50%) scale(.6)'},
+    {offset:.4,transform:'translate('+(x*.42-20)+'px,'+(y*.57)+'px) scale(1.3)'},
+    {transform:'translate('+x+'px,'+y+'px) scale(.6)'}],430,'#ffc752',15,'ember');
+  lights++;draw();burst(end,9,24);
+  await animate(lamp,[{transform:'scale(1)'},{transform:'scale(1.55)'},{transform:'scale(1)'}],{duration:270});
+}
+function deal() {
+  if(reduced.matches) return;
+  for(let i=0;i<side*side;i++) void motion(i,[{transform:'translateY(-8px) scale(.72)',opacity:0},{transform:'none',opacity:1}],220,
+    {delay:(Math.floor(i/side)+i%side)*17,fill:'backwards'});
 }
 async function slide(a,b) {
   const A=board.children[a].getBoundingClientRect(), B=board.children[b].getBoundingClientRect();
   const shift = (dx,dy)=>[{transform:'translate(0)'},{transform:'translate('+dx+'px,'+dy+'px)'}];
-  await Promise.all([motion(a,shift(B.x-A.x,B.y-A.y),150),motion(b,shift(A.x-B.x,A.y-B.y),150)]);
+  await Promise.all([motion(a,shift(B.x-A.x,B.y-A.y),180),motion(b,shift(A.x-B.x,A.y-B.y),180)]);
 }
 function collapse(found) {
   const drops=[];
@@ -111,9 +155,20 @@ function collapse(found) {
   }
   return drops;
 }
+function celebrate() {
+  if(reduced.matches) return;
+  const r=ticket.getBoundingClientRect();
+  for(let i=0;i<34;i++) {
+    const p={x:r.left+Math.random()*r.width,y:r.top+Math.random()*40};
+    const drift=(Math.random()-.5)*130,fall=85+Math.random()*175;
+    void spark(p,[{opacity:0,transform:'translateY(-15px) rotate(0deg)'},{offset:.12,opacity:1},
+      {opacity:0,transform:'translate('+drift+'px,'+fall+'px) rotate('+((i%2?1:-1)*260)+'deg)'}],
+      700+Math.random()*650,inks[i%4],5+Math.random()*6);
+  }
+}
 function finish(focus=true) {
   clearHint();play.hidden=true;ticket.hidden=false;
-  if(focus) document.querySelector('#win-title').focus({preventScroll:true});
+  if(focus) {document.querySelector('#win-title').focus({preventScroll:true});celebrate();}
 }
 async function tryMove(a,b) {
   if (busy || lights===goal || !adjacent(a,b)) return;
@@ -126,14 +181,22 @@ async function tryMove(a,b) {
       statusLine.textContent='Ряд не сложился. Попробуй другую пару.';
       return;
     }
-    lights++;
     let cascades=0;
+    const lampFlight=lightUp([...found][Math.floor(found.size/2)]);
     while(found.size) {
-      await Promise.all([...found].map(i=>motion(i,[{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(.1)',opacity:0}],220)));
+      if(cascades) statusLine.textContent='Каскад ×'+(cascades+1)+'!';
+      for(const i of found) burst(center(board.children[i]));
+      await Promise.all([...found].map(i=>motion(i,[{transform:'scale(1)'},{offset:.35,transform:'scale(1.22) rotate(-6deg)'},{transform:'scale(.12) rotate(10deg)',opacity:0}],245)));
       const drops=collapse(found);draw();
-      await Promise.all(drops.map(([i,rows])=>motion(i,[{transform:'translateY(-'+Math.min(70,rows*23)+'%)',opacity:.25},{transform:'none',opacity:1}],220)));
+      const pitch=board.children[side].offsetTop-board.children[0].offsetTop;
+      await Promise.all(drops.map(([i,rows])=>motion(i,[
+        {transform:'translateY(-'+rows*pitch+'px)',opacity:.55},
+        {offset:.72,transform:'translateY(3px) scale(1.05,.94)',opacity:1},
+        {offset:.88,transform:'translateY(-2px)'},{transform:'none'}
+      ],230+Math.min(rows,4)*38,{easing:'cubic-bezier(.33,.04,.62,1)',delay:i%side*10,fill:'backwards'})));
       found=matches();cascades++;
     }
+    await lampFlight;
     statusLine.textContent=cascades>1?'Каскад! Ещё один огонёк зажёгся.':'Огонёк зажёгся! Собери следующий ряд.';
     if(lights<goal && !nextMove()) {fillBoard();draw();statusLine.textContent='Игрушки перемешались. Найди новый ряд!';}
     save();
@@ -173,10 +236,10 @@ for(let i=0;i<side*side;i++) {
 }
 hintButton.onclick=hint;
 document.querySelector('#replay').onclick=()=>{
-  lights=0;selected=null;ticket.hidden=true;play.hidden=false;fillBoard();draw();save();
+  lights=0;selected=null;ticket.hidden=true;play.hidden=false;fillBoard();draw();deal();save();
   statusLine.textContent='Собери три одинаковые игрушки в ряд.';board.children[0].focus();idleHint();
 };
 restore();
 if(!pieces.length || matches().size || !nextMove()) fillBoard();
 draw();
-if(lights===goal) finish(false);else idleHint();
+if(lights===goal) finish(false);else {deal();idleHint();}
